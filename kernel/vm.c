@@ -145,7 +145,45 @@ walkaddr(pagetable_t pagetable, uint64 va)
 void
 vmprint(pagetable_t pagetable) {
   // your code here
-}
+  // there are 2^9 = 512 PTEs in a page table.
+  printf("page table %p\n",(void *)pagetable);
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    //extract the virtual address -> reversed from riscv.h
+    if((pte & PTE_V) && (pte & (PTE_R|PTE_W|PTE_X)) == 0){
+      uint64 va = ((uint64) (i)) << PXSHIFT(2);
+      printf(" ..%p: pte %p pa %p\n",(void *)va,(void *)pte,(void *)PTE2PA(pte));
+      // this PTE points to a lower-level page table.
+      pagetable_t child = (pagetable_t)PTE2PA(pte);
+      for(int j = 0; j < 512; j++){
+          pte_t pte1 = child[j];
+        if((pte1 & PTE_V) && (pte1 & (PTE_R|PTE_W|PTE_X)) == 0){
+            uint64 va1 = va | ((((uint64) (j)) << PXSHIFT(1)));
+            printf(" .. ..%p: pte %p pa %p\n",(void *)va1,(void *)pte1,(void *)PTE2PA(pte1));
+            pagetable_t child2 = (pagetable_t)PTE2PA(pte1);
+
+            for(int k = 0; k < 512; k++){
+                pte_t pte2 = child2[k];
+                if((pte2 & PTE_V)){
+                  uint64 va0 = va1 | ((((uint64) (k)) << PXSHIFT(0)));
+                  printf(" .. .. ..%p: pte %p pa %p\n",(void *)va0,(void *)pte2,(void *)PTE2PA(pte2));
+          
+                }
+            }
+          }
+          else if(pte1 & PTE_V){
+            uint64 va1 = va | ((((uint64) (j)) << PXSHIFT(1)));
+            printf(" .. ..%p: pte %p pa %p\n",(void *)va1,(void *)pte1,(void *)PTE2PA(pte1));
+          }
+
+
+
+      }
+    } else if(pte & PTE_V){
+      uint64 va = ((((uint64) (i)) << PXSHIFT(2)));
+      printf(" ..%p: pte %p pa %p\n",(void *)va,(void *)pte,(void *)PTE2PA(pte));
+    }}
+  }
 #endif
 
 
